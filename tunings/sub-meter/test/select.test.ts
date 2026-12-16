@@ -11,6 +11,8 @@ test("specific modes fall back to an available window", () => {
 	assert.deepEqual(selectWindows([week], "session"), [week]);
 	assert.deepEqual(selectWindows([session], "week"), [session]);
 	assert.deepEqual(selectWindows([month], "week"), [month]);
+	assert.deepEqual(selectWindows([session, month], "month"), [month]);
+	assert.deepEqual(selectWindows([session], "month"), [session]);
 	assert.deepEqual(selectWindows([], "session"), []);
 });
 

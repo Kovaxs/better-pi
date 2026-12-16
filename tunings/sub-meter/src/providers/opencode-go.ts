@@ -51,6 +51,9 @@ export function parseOpenCodeGoUsage(value: unknown, now = Date.now()): UsageSna
 
 export const openCodeGoAdapter: UsageAdapter = {
 	provider: "opencode-go",
+	authLabel() {
+		return "API key";
+	},
 	async supports(ctx) {
 		return ctx.model?.provider === "opencode-go" && await ctx.modelRegistry.getApiKeyForProvider("opencode-go") !== undefined;
 	},

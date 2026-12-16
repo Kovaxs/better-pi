@@ -17,6 +17,15 @@ test("cache validation rejects malformed data and clamps percentages", () => {
 	assert.deepEqual(validateCache({ "openai-codex": { windows: [{}], measuredAt: 1 } }), {});
 	const valid = validateCache({ "opencode-go": { windows: [{ kind: "week", percentUsed: 120 }], measuredAt: 1 } });
 	assert.equal(valid["opencode-go"]?.windows[0].percentUsed, 100);
+	const ultra = validateCache({
+		"google-ai-ultra": {
+			windows: [{ kind: "month", percentUsed: 25 }],
+			measuredAt: 2,
+			modelUsages: [{ modelId: "gemini-4-neon", percentUsed: 120 }],
+		},
+	});
+	assert.deepEqual(ultra["google-ai-ultra"]?.modelUsages, [{ modelId: "gemini-4-neon", percentUsed: 100 }]);
+	assert.deepEqual(validateCache({ "google-ai-ultra": { windows: [{ kind: "month", percentUsed: 25 }], measuredAt: 2, modelUsages: [{}] } }), {});
 });
 
 test("cache round trip stores usage only", async () => {
@@ -56,4 +65,20 @@ test("concurrent writers preserve providers and the newest snapshot", async () =
 	assert.deepEqual(await readCachedSnapshot(path, snapshot.provider), newest);
 	assert.deepEqual(await readCachedSnapshot(path, go.provider), go);
 	assert.deepEqual(await readdir(directory), ["cache.json"]);
+});
+
+test("cache round trip preserves google-ai-ultra snapshots and model shares", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "sub-meter-cache-"));
+	const path = join(directory, "cache.json");
+	const ultra: UsageSnapshot = {
+		provider: "google-ai-ultra",
+		windows: [{ kind: "month", percentUsed: 26.5, resetsAt: 500_000 }],
+		measuredAt: 250_000,
+		modelUsages: [
+			{ modelId: "gemini-4-neon", percentUsed: 90.9 },
+			{ modelId: "gemini-4-hydrogen", percentUsed: 9.1 },
+		],
+	};
+	await writeCachedSnapshot(path, ultra);
+	assert.deepEqual(await readCachedSnapshot(path, "google-ai-ultra"), ultra);
 });

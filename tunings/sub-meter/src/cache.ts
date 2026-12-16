@@ -1,11 +1,19 @@
 import { mkdir, open, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { clampPercent } from "./format.ts";
-import type { ProviderId, UsageSnapshot, UsageWindow, WindowKind } from "./types.ts";
+import type { ModelUsageShare, ProviderId, UsageSnapshot, UsageWindow, WindowKind } from "./types.ts";
 
 type CacheData = Partial<Record<ProviderId, Omit<UsageSnapshot, "provider">>>;
-const providers = new Set<ProviderId>(["openai-codex", "opencode-go"]);
+const providers = new Set<ProviderId>(["openai-codex", "opencode-go", "google-ai-ultra"]);
 const kinds = new Set<WindowKind>(["session", "week", "month"]);
+
+function parseModelUsage(value: unknown): ModelUsageShare | undefined {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+	const input = value as Record<string, unknown>;
+	if (typeof input.modelId !== "string" || input.modelId.trim() === "") return undefined;
+	if (typeof input.percentUsed !== "number" || !Number.isFinite(input.percentUsed)) return undefined;
+	return { modelId: input.modelId.trim(), percentUsed: clampPercent(input.percentUsed) };
+}
 
 function parseWindow(value: unknown): UsageWindow | undefined {
 	if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
@@ -27,11 +35,19 @@ function parseSnapshot(provider: ProviderId, value: unknown): UsageSnapshot | un
 	if (!Array.isArray(input.windows) || typeof input.measuredAt !== "number" || !Number.isFinite(input.measuredAt)) return undefined;
 	const windows = input.windows.map(parseWindow);
 	if (windows.some((window) => window === undefined)) return undefined;
+	let modelUsages: ModelUsageShare[] | undefined;
+	if (input.modelUsages !== undefined) {
+		if (!Array.isArray(input.modelUsages)) return undefined;
+		const parsed = input.modelUsages.map(parseModelUsage);
+		if (parsed.some((share) => share === undefined)) return undefined;
+		if (parsed.length > 0) modelUsages = parsed as ModelUsageShare[];
+	}
 	return {
 		provider,
 		windows: windows as UsageWindow[],
 		measuredAt: input.measuredAt,
 		...(input.limited === true ? { limited: true } : {}),
+		...(modelUsages ? { modelUsages } : {}),
 	};
 }
 

@@ -9,7 +9,7 @@ import { adapterFor } from "./src/providers/index.ts";
 import { ProviderError, type DisplayMode, type ProviderId, type Settings, type UsageAdapter, type UsageSnapshot } from "./src/types.ts";
 
 const WIDGET_KEY = "sub-meter";
-const completionValues = ["", "status", "refresh", "rotate", "both", "session", "week"];
+const completionValues = ["", "status", "refresh", "rotate", "both", "session", "week", "month"];
 
 type RefreshResult = "updated" | "unchanged" | "unsupported" | "blocked" | "failed";
 
@@ -180,8 +180,8 @@ export default function (pi: ExtensionAPI) {
 		const provider = ctx.model?.provider;
 		const adapter = adapterFor(provider);
 		if (!provider || !adapter) return `sub-meter: ${provider ?? "no model"} is unsupported`;
-		const oauth = provider === "openai-codex" && ctx.model && ctx.modelRegistry.isUsingOAuth(ctx.model);
-		const lines = [`sub-meter: ${provider} (${oauth ? "ChatGPT OAuth" : "API key"})`];
+		const auth = adapter.authLabel?.(ctx) ?? (ctx.model && ctx.modelRegistry.isUsingOAuth(ctx.model) ? "OAuth" : "API key");
+		const lines = [`sub-meter: ${provider} (${auth})`];
 		if (blocked.has(adapter.provider)) lines.push("Authentication or subscription check failed for this session; the widget is hidden.");
 		if (!snapshot || snapshot.provider !== adapter.provider || snapshot.windows.length === 0) {
 			lines.push("No usage windows available.");
@@ -190,6 +190,10 @@ export default function (pi: ExtensionAPI) {
 				const reset = formatReset(window.resetsAt, Date.now());
 				lines.push(`${windowLabel(window.kind)}: ${formatPercent(window.percentUsed)}${reset ? `, resets in ${reset}` : ""}`);
 			}
+			const shares = (snapshot.modelUsages ?? [])
+				.filter((share) => share.percentUsed > 0)
+				.map((share) => `${share.modelId} ${Math.round(share.percentUsed * 10) / 10}%`);
+			if (shares.length > 0) lines.push(`Share of usage: ${shares.join(", ")}`);
 			lines.push(`Last update: ${new Date(snapshot.measuredAt).toLocaleString()}`);
 			if (snapshot.limited) lines.push("Provider reports the usage limit is reached.");
 		}
@@ -213,7 +217,7 @@ export default function (pi: ExtensionAPI) {
 			.map((value) => ({ value, label: value })),
 		handler: async (args, ctx) => {
 			const command = args.trim().toLowerCase();
-			if (command === "rotate" || command === "both" || command === "session" || command === "week") {
+			if (command === "rotate" || command === "both" || command === "session" || command === "week" || command === "month") {
 				await setDisplay(command, ctx);
 				return;
 			}
@@ -233,7 +237,7 @@ export default function (pi: ExtensionAPI) {
 				if (ctx.hasUI) ctx.ui.notify(statusText(ctx), "info");
 				return;
 			}
-			ctx.ui.notify("Usage: /sub-meter [status|refresh|rotate|both|session|week]", "warning");
+			ctx.ui.notify("Usage: /sub-meter [status|refresh|rotate|both|session|week|month]", "warning");
 		},
 	});
 

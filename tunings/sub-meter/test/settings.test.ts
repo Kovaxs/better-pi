@@ -14,6 +14,7 @@ test("defaults and invalid values match upstream behavior", () => {
 	assert.equal(validateSettings({ refreshSeconds: 1 }).refreshSeconds, 30);
 	assert.equal(validateSettings({ refreshSeconds: Number.NaN }).refreshSeconds, 60);
 	assert.equal(validateSettings({ display: "both", rotateSeconds: 2, refreshSeconds: 45, warnAt: 70, dangerAt: 95 }).display, "both");
+	assert.equal(validateSettings({ display: "month" }).display, "month");
 });
 
 test("settings load, persist, and recover from malformed files", async () => {
