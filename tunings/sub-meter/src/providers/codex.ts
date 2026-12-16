@@ -94,6 +94,9 @@ export function codexAccountId(token: string): string | undefined {
 
 export const codexAdapter: UsageAdapter = {
 	provider: "openai-codex",
+	authLabel(ctx) {
+		return ctx.model && ctx.modelRegistry.isUsingOAuth(ctx.model) ? "ChatGPT OAuth" : "API key";
+	},
 	async supports(ctx) {
 		return ctx.model?.provider === "openai-codex" && ctx.modelRegistry.isUsingOAuth(ctx.model);
 	},

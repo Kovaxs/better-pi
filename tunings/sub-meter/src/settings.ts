@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
 	dangerAt: 90,
 });
 
-const displays = new Set<DisplayMode>(["rotate", "both", "session", "week"]);
+const displays = new Set<DisplayMode>(["rotate", "both", "session", "week", "month"]);
 
 function numberOr(value: unknown, fallback: number): number {
 	return typeof value === "number" && Number.isFinite(value) ? value : fallback;

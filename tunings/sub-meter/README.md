@@ -17,8 +17,9 @@ The line switches between available windows every eight seconds by default. Miss
 |---|---|---|
 | `openai-codex` | ChatGPT OAuth | Five-hour and weekly rate limits, from response headers or ChatGPT's usage endpoint |
 | `opencode-go` | OpenCode API key | Rolling, weekly, and monthly usage reported by OpenCode Go |
+| `google-ai-ultra` | Google OAuth | Monthly allowance (and per-model share in `/sub-meter`) from Google's per-user quota endpoint |
 
-API-key Codex sessions and other providers do not display a subscription meter. The undocumented ChatGPT endpoint is used only when fresh response headers are unavailable. Requests always use the providers' fixed usage origins, never a model's configured base URL.
+API-key Codex or Gemini sessions and other providers do not display a subscription meter. The undocumented ChatGPT endpoint is used only when fresh response headers are unavailable. Requests always use the providers' fixed usage origins, never a model's configured base URL.
 
 ## Command
 
@@ -29,6 +30,7 @@ API-key Codex sessions and other providers do not display a subscription meter. 
 /sub-meter both            Show all available windows on one line
 /sub-meter session         Show the session window (or another available window)
 /sub-meter week            Show the weekly window (or another available window)
+/sub-meter month           Show the monthly window (or another available window)
 ```
 
 On narrow terminals, bars are dropped first, then reset times, then the whole line. Colors change at 75% and 90% by default.
@@ -52,7 +54,7 @@ Invalid values use the defaults. `refreshSeconds` cannot be lower than 30. Cache
 ## How it works
 
 - `session_start` loads settings and the active provider's cached usage, then refreshes stale data. `model_select` swaps providers and hides the widget when authentication or provider support is unavailable.
-- `after_provider_response` reads Codex rate-limit headers immediately. `turn_end` refreshes stale usage when headers or cached data are not enough. Codex uses `ctx.modelRegistry.isUsingOAuth()`; OpenCode Go resolves its key with `getApiKeyForProvider("opencode-go")`.
+- `after_provider_response` reads Codex rate-limit headers immediately. `turn_end` refreshes stale usage when headers or cached data are not enough. Codex and Google AI Ultra check `ctx.modelRegistry.isUsingOAuth()`; OpenCode Go resolves its key with `getApiKeyForProvider("opencode-go")`, while Google AI Ultra reads its Bearer token from `getProviderAuth("google-ai-ultra")`.
 - A periodic UI tick rotates windows, recomputes reset countdowns, and picks up newer cache writes from other pi sessions. Refreshes are deduplicated per provider, and failures retain the last snapshot with exponential backoff.
 - `setWidget("sub-meter", …, { placement: "aboveEditor" })` installs the single-line component. Width-aware rendering drops decoration as space runs out.
 - `session_shutdown` clears the timer, aborts pending requests, and removes the widget. Non-TUI modes do not create a timer, render a widget, or fetch usage.

@@ -57,16 +57,13 @@ Rules:
 - Manual run of one tuning: `pi -e ./tunings/<name>/index.ts`. Load the whole package with `pi -e .`.
 - Before you call something done, load it in pi at least once and check it in interactive mode **and** in print mode (`pi -p "hi" -e ./tunings/<name>/index.ts`), so a missing UI does not throw.
 
-## Version control: jj (Jujutsu)
+## Version control: Git
 
-This repo uses **jj** on top of a git backend. **Do not run mutating `git` commands** (`git add`, `git commit`, `git checkout`, `git rebase`, `git stash`, …). They confuse jj's view of the repo. Read-only git is fine, but prefer jj.
+This repo uses standard **git**.
 
-- The working copy *is* a commit (`@`) and gets snapshotted on its own. There is no staging area and no `add`.
-- Inspect: `jj status`, `jj log`, `jj diff`, `jj show <rev>`.
-- Describe the current change: `jj describe -m "feat(context-meter): show fill above the prompt"`.
-- Finish a change and start a new one: `jj commit -m "<message>"` (same as `describe` + `new`).
-- Split unrelated work: `jj split` (interactive, so avoid it in agent runs; prefer `jj split <paths>` or keep each change focused from the start).
-- Undo mistakes: `jj undo` / `jj op log`.
-- Publish: `jj bookmark set main -r @-` then `jj git push`. **Only push when the user asks.**
-- Commit messages: Conventional Commits, scoped by tuning name (`feat(narrator): …`, `fix(commit): …`, `docs: …`, `chore: …`). One logical change per commit. No AI attribution trailers.
+- Inspect: `git status`, `git log`, `git diff`.
+- Stage only the files for the current change (`git add <paths>`), then commit with `git commit -m "<message>"`.
+- Keep changes focused — one logical change per commit.
+- Commit messages: Conventional Commits, scoped by tuning name (`feat(narrator): …`, `fix(commit): …`, `docs: …`, `chore: …`). No AI attribution trailers.
+- **Only push when the user asks.** Never force-push or rewrite shared history unless explicitly requested.
 - Never commit secrets, API keys, or local settings (`.pi/settings.json` with personal paths, `.env`).
